@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>缄默之馆 · 单人探案推理</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: #100e0c;
+    color: #e6dcc8;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+                 "Microsoft YaHei", "Segoe UI", sans-serif;
+    line-height: 1.7;
+    min-height: 100%;
+  }
+
+  body { padding: 18px 16px 60px; }
+
+  button { font-family: inherit; }
+
+  .wrap { max-width: 1180px; margin: 0 auto; }
+
+  /* ---------- 验证码门禁 ---------- */
+  .gate {
+    position: fixed; inset: 0; background: #0b0a08; z-index: 400;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .gate.hidden { display: none; }
+  .gate-box {
+    background: #17140f; border: 1px solid #3a322a; border-radius: 12px;
+    padding: 34px 30px; max-width: 380px; width: 100%; text-align: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,.6);
+  }
+  .gate-box h1 {
+    font-size: 26px; letter-spacing: 8px; color: #d9b45a;
+    font-weight: 500; text-indent: 8px;
+  }
+  .gate-sub {
+    font-size: 12px; letter-spacing: 4px; color: #7d7466;
+    margin-top: 6px; text-indent: 4px;
+  }
+  .gate-hint { font-size: 13px; color: #a89f90; margin: 24px 0 10px; }
+  .gate-input {
+    width: 100%; padding: 12px; background: #100e0c; border: 1px solid #3a322a;
+    border-radius: 6px; color: #e6dcc8; font-size: 18px; text-align: center;
+    letter-spacing: 6px; outline: none; font-family: inherit;
+    transition: border-color .18s ease;
+  }
+  .gate-input:focus { border-color: #c9a227; }
+  .gate-btn {
+    width: 100%; margin-top: 12px; padding: 12px; background: #241f19;
+    border: 1px solid #c9a227; color: #e8c46a; border-radius: 6px;
+    cursor: pointer; font-size: 15px; letter-spacing: 3px;
+    transition: all .18s ease;
+  }
+  .gate-btn:hover { background: #2f281f; }
+  .gate-err { font-size: 12.5px; color: #c98a8a; margin-top: 10px; min-height: 18px; }
+
+  /* ---------- 标题 ---------- */
+  header.title { text-align: center; padding: 18px 0 14px; }
+  header.title h1 {
+    font-size: 32px; letter-spacing: 10px; color: #d9b45a;
+    font-weight: 500; text-indent: 10px;
+  }
+  header.title p {
+    font-size: 12.5px; letter-spacing: 5px; color: #7d7466;
+    margin-top: 6px; text-indent: 5px;
+  }
+
+  /* ---------- 幕标签 ---------- */
+  .tabs { display: flex; gap: 10px; justify-content: center; margin: 8px 0 22px; }
+  .tab {
+    padding: 10px 30px; background: #1a1714; border: 1px solid #322b24;
+    color: #918878; border-radius: 6px; cursor: pointer; font-size: 14.5px;
+    letter-spacing: 3px; transition: all .18s ease;
+  }
+  .tab:hover:not(:disabled) { border-color: #8a6d2a; color: #d9b45a; }
+  .tab.active { background: #241f19; border-color: #c9a227; color: #e8c46a; }
+  .tab:disabled { opacity: .32; cursor: not-allowed; }
+
+  /* ---------- 布局 ---------- */
+  .layout { display: grid; grid-template-columns: 1fr 330px; gap: 20px; align-items: start; }
+  .side-col { position: sticky; top: 16px; }
+
+  /* ---------- 卡片 ---------- */
+  .card {
+    background: #17140f; border: 1px solid #2c2620; border-radius: 8px;
+    padding: 18px 20px; margin-bottom: 18px;
+  }
+  .card h2 {
+    font-size: 15px; color: #c9a227; letter-spacing: 3px; font-weight: 600;
+    margin-bottom: 14px; border-left: 3px solid #c9a227; padding-left: 10px;
+  }
+  .story { font-size: 14px; color: #b7ad9e; line-height: 1.95; }
+  .story p { margin-bottom: 11px; }
+  .story p:last-child { margin-bottom: 0; }
+
+  /* ---------- 地点网格 ---------- */
+  .rooms { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .room-btn {
+    background: #1c1815; border: 1px solid #332c25; border-radius: 6px;
+    padding: 14px 16px; cursor: pointer; text-align: left; color: inherit;
+    transition: all .18s ease; display: block;
+  }
+  .room-btn:hover:not(:disabled) { border-color: #c9a227; background: #221d17; }
+  .room-btn .rname { font-size: 15px; color: #e0d6c2; font-weight: 600; letter-spacing: 1px; }
+  .room-btn .rrole { font-size: 12px; color: #837a6c; margin-top: 3px; }
+  .room-btn .rprog { font-size: 12px; color: #a2957a; margin-top: 9px; letter-spacing: .5px; }
+  .room-btn .rhint { font-size: 12px; color: #c9a227; margin-top: 6px; letter-spacing: .5px; }
+  .room-btn.ready { border-color: #6b551f; box-shadow: inset 0 0 0 1px rgba(201,162,39,.12); }
+  .room-btn.dim { opacity: .38; cursor: not-allowed; }
+
+  /* ---------- 问话入口 ---------- */
+  .hint-text { font-size: 13px; color: #8d8476; line-height: 1.9; }
+  .progress-line { font-size: 13px; color: #b9a97e; margin-top: 12px; }
+  .btn-primary {
+    display: inline-block; margin-top: 14px; padding: 10px 26px;
+    background: #241f19; border: 1px solid #c9a227; color: #e8c46a;
+    border-radius: 6px; cursor: pointer; font-size: 14px; letter-spacing: 2px;
+    transition: all .18s ease;
+  }
+  .btn-primary:hover:not(:disabled) { background: #2f281f; }
+  .btn-primary:disabled { opacity: .32; cursor: not-allowed; border-color: #4a4136; color: #7d7466; }
+
+  /* ---------- 线索本 ---------- */
+  .cluebook { max-height: calc(100vh - 40px); overflow-y: auto; }
+  .cb-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 13.5px; color: #c9a227; letter-spacing: 2px;
+  }
+  .cb-head span:last-child { font-size: 12px; color: #8d8476; letter-spacing: 0; }
+  .bar { height: 6px; background: #241f19; border-radius: 3px; margin: 10px 0 14px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; border-radius: 3px;
+    background: linear-gradient(90deg, #7a5f24, #d1aa3e); transition: width .3s ease; }
+
+  .clue-group {
+    font-size: 11.5px; color: #7d7466; letter-spacing: 2px;
+    margin: 14px 0 7px; padding-bottom: 4px; border-bottom: 1px dashed #2c2620;
+  }
+  .clue {
+    background: #1a1613; border-left: 2px solid #4a3f2a;
+    padding: 9px 11px; margin-bottom: 8px; border-radius: 0 4px 4px 0;
+  }
+  .clue .ct { font-size: 13px; color: #d9b45a; font-weight: 600; line-height: 1.5; }
+  .clue .cc { font-size: 12.5px; color: #9d9486; margin-top: 4px; line-height: 1.65; }
+  .clue.doubt { border-left-color: #8a3a3a; }
+  .clue.doubt .ct { color: #c98a8a; }
+  .empty-line { font-size: 12.5px; color: #6b6357; padding: 8px 0; }
+
+  /* ---------- 弹窗 ---------- */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.75);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100; padding: 20px;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: #18140f; border: 1px solid #3a322a; border-radius: 10px;
+    max-width: 580px; width: 100%; max-height: 86vh; overflow-y: auto;
+    padding: 22px 24px; animation: fade .18s ease;
+  }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  .m-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+  .m-title { font-size: 19px; color: #d9b45a; letter-spacing: 3px; font-weight: 600; }
+  .m-sub { font-size: 12px; color: #7d7466; margin-top: 4px; letter-spacing: 1px; }
+  .m-close {
+    background: none; border: none; color: #7d7466; font-size: 22px;
+    cursor: pointer; line-height: 1; padding: 0 4px; transition: color .15s;
+  }
+  .m-close:hover { color: #d9b45a; }
+  .m-desc { font-size: 13.5px; color: #a89f90; line-height: 1.85; margin: 12px 0 16px;
+    padding: 10px 12px; background: #14110e; border-radius: 5px; border-left: 2px solid #3a322a; }
+
+  .item-list { display: flex; flex-direction: column; gap: 10px; }
+  .item {
+    background: #1c1815; border: 1px solid #332c25; border-radius: 6px;
+    padding: 12px 14px; cursor: pointer; transition: all .16s ease;
+  }
+  .item:hover { border-color: #c9a227; background: #221d17; }
+  .item.got { border-color: #3d4a33; background: #17201a; cursor: default; }
+  .item.got:hover { border-color: #3d4a33; background: #17201a; }
+  .item .it-title { font-size: 14px; color: #e0d6c2; font-weight: 600; }
+  .item .it-text { font-size: 12.5px; color: #948b7d; margin-top: 5px; line-height: 1.65; }
+  .item .it-state { font-size: 11.5px; color: #c9a227; margin-top: 7px; letter-spacing: 1px; }
+  .item.got .it-state { color: #7ea06a; }
+  .m-done {
+    margin-top: 16px; text-align: center; font-size: 13px; color: #c9a227;
+    padding: 10px; border: 1px dashed #4a3f2a; border-radius: 6px; letter-spacing: 1px;
+  }
+
+  /* ---------- 指认 ---------- */
+  .suspect-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .suspect-btn {
+    background: #1c1815; border: 1px solid #332c25; border-radius: 6px;
+    padding: 14px; cursor: pointer; color: #d5cbb8; font-size: 14.5px;
+    letter-spacing: 2px; transition: all .18s ease;
+  }
+  .suspect-btn:hover { border-color: #c9a227; background: #221d17; color: #e8c46a; }
+
+  /* ---------- 问话全屏页 ---------- */
+  .talk-screen {
+    position: fixed; inset: 0; background: #100e0c; z-index: 200;
+    display: none; flex-direction: column;
+  }
+  .talk-screen.show { display: flex; }
+  .talk-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px; border-bottom: 1px solid #2c2620;
+    background: #14110e; flex-shrink: 0;
+  }
+  .talk-title { font-size: 16px; color: #d9b45a; letter-spacing: 4px; }
+  .btn-back {
+    background: #1c1815; border: 1px solid #3a322a; color: #b7ad9e;
+    padding: 7px 18px; border-radius: 5px; cursor: pointer; font-size: 13px;
+    letter-spacing: 1px; transition: all .18s ease;
+  }
+  .btn-back:hover { border-color: #c9a227; color: #e8c46a; }
+
+  .talk-body { flex: 1; overflow-y: auto; padding: 24px 20px; }
+  .talk-inner { max-width: 760px; margin: 0 auto; }
+  .npc-bio {
+    font-size: 12.5px; color: #837a6c; padding: 10px 14px;
+    background: #15120f; border-left: 2px solid #3a322a; border-radius: 0 5px 5px 0;
+    margin-bottom: 22px; line-height: 1.75;
+  }
+  .node-speaker {
+    font-size: 13px; color: #c9a227; letter-spacing: 3px; margin-bottom: 8px;
+  }
+  .node-speaker::before { content: "◆ "; font-size: 10px; }
+  .node-text { font-size: 15px; color: #d6ccb9; line-height: 2; margin-bottom: 24px; }
+  .node-text p { margin-bottom: 10px; }
+  .node-options { display: flex; flex-direction: column; gap: 10px; }
+  .opt {
+    display: block; width: 100%; text-align: left; background: #1c1815;
+    border: 1px solid #332c25; border-radius: 6px; padding: 13px 18px;
+    color: #cdc3b0; cursor: pointer; font-size: 14px; line-height: 1.7;
+    transition: all .18s ease;
+  }
+  .opt:hover { border-color: #c9a227; background: #221d17; color: #e8c46a; }
+
+  .talk-cluebar {
+    border-top: 1px solid #2c2620; background: #14110e;
+    padding: 10px 20px 14px; max-height: 26vh; overflow-y: auto; flex-shrink: 0;
+  }
+  .tcb-title { font-size: 11.5px; color: #7d7466; letter-spacing: 2px; margin-bottom: 8px; }
+  .tcb-list { display: flex; flex-wrap: wrap; gap: 7px; }
+  .mini-clue {
+    font-size: 11.5px; color: #b9a97e; background: #1c1815;
+    border: 1px solid #2c2620; border-radius: 4px; padding: 4px 9px;
+    line-height: 1.5;
+  }
+  .mini-clue.doubt { color: #c98a8a; border-color: #4a2c2c; }
+  .mini-clue.none { color: #6b6357; border-style: dashed; }
+
+  /* ---------- 浮层按钮 ---------- */
+  .float-btn {
+    position: fixed; top: 18px; right: 18px; z-index: 90;
+    background: #241f19; border: 1px solid #c9a227; color: #e8c46a;
+    padding: 9px 18px; border-radius: 6px; cursor: pointer; font-size: 13px;
+    letter-spacing: 1.5px; display: none; box-shadow: 0 4px 16px rgba(0,0,0,.5);
+    transition: all .18s ease;
+  }
+  .float-btn:hover { background: #2f281f; }
+
+  /* ---------- 结算 ---------- */
+  .ending-screen {
+    position: fixed; inset: 0; background: rgba(6,5,4,.94); z-index: 300;
+    display: none; align-items: flex-start; justify-content: center;
+    padding: 40px 20px; overflow-y: auto;
+  }
+  .ending-screen.show { display: flex; }
+  .ending-inner {
+    background: #17140f; border: 1px solid #3a322a; border-radius: 10px;
+    max-width: 660px; width: 100%; padding: 30px 28px; margin: auto;
+    animation: fade .25s ease;
+  }
+  .ending-title { font-size: 22px; letter-spacing: 5px; color: #d9b45a; margin-bottom: 6px; text-align: center; }
+  .ending-title.fail { color: #c98a8a; }
+  .ending-sub { font-size: 12.5px; color: #7d7466; letter-spacing: 2px; text-align: center; margin-bottom: 22px; }
+  .ending-text { font-size: 14.5px; color: #c4baa8; line-height: 2; margin-bottom: 20px; }
+  .ending-stat {
+    display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px;
+  }
+  .stat-box {
+    flex: 1; min-width: 130px; background: #1c1815; border: 1px solid #2c2620;
+    border-radius: 6px; padding: 12px 14px; text-align: center;
+  }
+  .stat-box .sv { font-size: 20px; color: #d9b45a; font-weight: 600; }
+  .stat-box .sl { font-size: 11.5px; color: #7d7466; margin-top: 3px; letter-spacing: 1px; }
+
+  .ending-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .btn-outline {
+    padding: 10px 24px; background: #1c1815; border: 1px solid #c9a227;
+    color: #e8c46a; border-radius: 6px; cursor: pointer; font-size: 14px;
+    letter-spacing: 2px; transition: all .18s ease;
+  }
+  .btn-outline:hover { background: #2f281f; }
+
+  .truth-box {
+    margin-top: 24px; padding-top: 20px; border-top: 1px solid #2c2620;
+  }
+  .truth-box h3 { font-size: 15px; color: #c9a227; letter-spacing: 3px; margin-bottom: 16px; }
+  .tl-item { display: flex; gap: 14px; margin-bottom: 16px; }
+  .tl-time {
+    flex-shrink: 0; font-size: 13px; color: #d9b45a; letter-spacing: 1px;
+    width: 58px; padding-top: 2px;
+  }
+  .tl-text { font-size: 13.5px; color: #a89f90; line-height: 1.9; }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .side-col { position: static; }
+    .cluebook { max-height: none; }
+  }
+  @media (max-width: 520px) {
+    body { padding: 12px 10px 50px; }
+    header.title h1 { font-size: 25px; letter-spacing: 7px; }
+    .rooms { grid-template-columns: 1fr; }
+    .suspect-list { grid-template-columns: 1fr; }
+    .talk-body { padding: 18px 14px; }
+    .talk-cluebar { padding: 8px 14px 12px; }
+    .ending-inner { padding: 22px 18px; }
+    .float-btn { top: 10px; right: 10px; padding: 7px 12px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ---------- 验证码门禁 ---------- -->
+<div class="gate" id="gate">
+  <div class="gate-box">
+    <h1>缄默之馆</h1>
+    <div class="gate-sub">单人探案推理</div>
+    <div class="gate-hint">请输入验证码以开始游戏</div>
+    <input class="gate-input" id="gateInput" type="text" autocomplete="off" spellcheck="false" placeholder="····">
+    <button class="gate-btn" id="gateBtn">进入</button>
+    <div class="gate-err" id="gateErr"></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="title">
+    <h1>缄默之馆</h1>
+    <p>单人探案推理</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab" data-act="1">第一幕</button>
+    <button class="tab" data-act="2" disabled>第二幕</button>
+  </nav>
+
+  <div class="layout">
+    <div class="main-col">
+      <div id="panel1"></div>
+      <div id="panel2" style="display:none"></div>
+    </div>
+    <aside class="side-col">
+      <div class="card cluebook" id="cluebook"></div>
+    </aside>
+  </div>
+</div>
+
+<button class="float-btn" id="floatAct1">调用第一幕信息</button>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal"></div>
+</div>
+
+<div class="talk-screen" id="talkScreen">
+  <div class="talk-top">
+    <div class="talk-title" id="talkTitle"></div>
+    <button class="btn-back" id="talkBack">返回搜证</button>
+  </div>
+  <div class="talk-body" id="talkBody"></div>
+  <div class="talk-cluebar">
+    <div class="tcb-title">当前幕线索本（简版）</div>
+    <div class="tcb-list" id="talkClueList"></div>
+  </div>
+</div>
+
+<div class="ending-screen" id="endingScreen">
+  <div class="ending-inner" id="endingInner"></div>
+</div>
+
+<script>
+/* ============================================================
+   一、核心配置区
+   ============================================================ */
+
+const CONFIG = {
+  title: '缄默之馆',
+  subtitle: '单人探案推理',
+  killer: '伊莎',
+  suspects: ['索拉斯', '布莱克', '伊莎', '艾文', '瓦伦'],
+  totalClues: { 1: 22, 2: 19 },
+  act2UnlockHint: '第一幕所有问话完成后解锁'
+};
+
+/* -------------------- 第一幕数据 -------------------- */
+
+const ACT1 = {
+  heading: '第一幕 · 动机调查',
+  story: `
+    <p>从哈顿庄园离开后，你又经历了很多事，手上积累了一些钱财，你开始想着像那些有钱人那样为自己家中购置个拿得出手的物什。</p>
+    <p>8：30，你来到埃弗里先生的家中，想要和他确认手稿原件的购买事宜。你等了很久，却迟迟等不到埃弗里先生，你前往他的卧室，敲了很久的门也不见有人应声，你旋开门锁，见埃弗里先生躺在床上，被子被掀开，胸口上有明显的刀伤，他已经没了呼吸。</p>
+    <p>你眼神凝重，决定先弄清楚究竟是谁有杀他的理由。</p>
+  `,
+  rooms: [
+    {
+      id: 'a1-r1', name: '索拉斯的房间', role: '修复师', npc: '索拉斯',
+      desc: '单人房间。陈设简单，空气中残留着淡淡的化学药剂气味。',
+      items: [
+        { id: 'a1-1-1', title: '一瓶文物修复液', content: '用于修复文稿，经检测，该修复液成分与一种名为枯百的剧毒类似。' },
+        { id: 'a1-1-2', title: '一张陈旧的报纸', content: '记录了索拉斯曾因私自制造毒药并以此牟利而入狱。' }
+      ]
+    },
+    {
+      id: 'a1-r2', name: '布莱克的房间', role: '文物商人', npc: '布莱克',
+      desc: '单人房间。桌上摊着文件，行李尚未完全打开。',
+      items: [
+        { id: 'a1-2-1', title: '一提箱现金', content: '字条上写是用于购买手稿的预算。' },
+        { id: 'a1-2-2', title: '几份研究报告', content: '是有关手稿的公开研究成果。' }
+      ]
+    },
+    {
+      id: 'a1-r3', name: '瓦伦的房间', role: '私人医生', npc: '瓦伦',
+      desc: '单人房间。床头摆着药箱与几只药瓶。',
+      items: [
+        { id: 'a1-3-1', title: '身体状况表', content: '埃弗里有高血压，不建议情绪太过激动。' },
+        { id: 'a1-3-2', title: '一份陈旧的病历', content: '被藏在柜子深处，不属于埃弗里。' }
+      ]
+    },
+    {
+      id: 'a1-r4', name: '伊莎', role: '自由职业者', npc: '伊莎',
+      desc: '单人房间。布置得比其他人更有生活气息。',
+      items: [
+        { id: 'a1-4-1', title: '一份遗嘱', content: '继承人为伊莎，上面的遗产现在在埃弗里名下。' },
+        { id: 'a1-4-2', title: '一些欠条', content: '伊莎的生活似乎很是拮据。' }
+      ]
+    },
+    {
+      id: 'a1-r5', name: '艾文', role: '其他博物馆职工', npc: '艾文',
+      desc: '单人房间。桌上堆满了手稿研究的资料。',
+      items: [
+        { id: 'a1-5-1', title: '几封信件', content: '未寄出的借钱申请，目的是想要购买手稿原件。' },
+        { id: 'a1-5-2', title: '一叠草稿', content: '手稿的研究草稿，看起来有些年头但被保存得很好。' }
+      ]
+    },
+    {
+      id: 'a1-r6', name: '书房', role: '公共区域', npc: null,
+      desc: '公共区域。书架之间摆着一张宽大的书桌，保险箱嵌在墙里。',
+      items: [
+        { id: 'a1-6-1', title: '手稿原件', content: '是埃弗里放出消息想要转让的那份，被保存在保险箱里。' },
+        { id: 'a1-6-2', title: '一张陈旧的报纸', content: '记录了索拉斯曾因私自制造毒药并以此牟利而入狱。' },
+        { id: 'a1-6-3', title: '一份陈旧的病历', content: '被藏在抽屉深处，不属于埃弗里。' },
+        { id: 'a1-6-4', title: '几份研究报告', content: '是有关手稿的公开研究成果，署名是埃弗里。' }
+      ]
+    }
+  ]
+};
+
+/* -------------------- 第二幕数据 -------------------- */
+
+const ACT2 = {
+  heading: '第二幕 · 案发当晚',
+  story: `
+    <p>你已经大致了解了这些人与死者埃弗里的交集，现在将时间拨回到昨天，你需要了解昨天都发生了些什么。</p>
+    <p>案发的那个夜晚，这座宅子里究竟发生过什么？重新搜查各个房间，并与众人逐一谈话，还原整条时间线。</p>
+  `,
+  rooms: [
+    {
+      id: 'a2-r1', name: '索拉斯的房间', role: '修复师', npc: '索拉斯',
+      desc: '单人房间。桌上的修复工具散落着，像是被人匆匆翻动过。',
+      items: [
+        { id: 'a2-1-1', title: '索拉斯身上的淤青', content: '像是经历过一番打斗。' }
+      ]
+    },
+    {
+      id: 'a2-r2', name: '瓦伦的房间', role: '私人医生', npc: '瓦伦',
+      desc: '单人房间。垃圾桶没有倒，里面散着几片药。',
+      items: [
+        { id: 'a2-2-1', title: '药片', content: '在垃圾桶中，经检测为降压药。' }
+      ]
+    },
+    {
+      id: 'a2-r3', name: '伊莎', role: '自由职业者', npc: '伊莎',
+      desc: '单人房间。垃圾桶里有一只被丢弃的手套。',
+      items: [
+        { id: 'a2-3-1', title: '一次性手套', content: '有使用过的痕迹，被扔在垃圾桶中。' }
+      ]
+    },
+    {
+      id: 'a2-r4', name: '艾文', role: '其他博物馆职工', npc: '艾文',
+      desc: '单人房间。床底下似乎藏着什么。',
+      items: [
+        { id: 'a2-4-1', title: '刀', content: '藏在床底下，刀上残留着少量血迹。' }
+      ]
+    },
+    {
+      id: 'a2-r5', name: '布莱克的房间', role: '文物商人', npc: '布莱克',
+      desc: '单人房间。房间里很整洁，行李箱已经收拾妥当。',
+      items: [
+        { id: 'a2-5-1', title: '收拾好的行李', content: '箱子已经整理妥当，看样子他打算明天一早就离开。' }
+      ]
+    },
+    {
+      id: 'a2-r6', name: '书房', role: '公共区域', npc: null,
+      desc: '公共区域。书桌的位置似乎和记忆中不太一样。',
+      items: [
+        { id: 'a2-6-1', title: '书桌有些移位', content: '有打斗的痕迹。' },
+        { id: 'a2-6-2', title: '桌上的茶杯', content: '杯子中残留的茶叶中检测出安眠药的成分。' }
+      ]
+    },
+    {
+      id: 'a2-r7', name: '埃弗里的卧室', role: '个人房间', npc: null,
+      desc: '个人房间。现场保持着发现尸体时的样子。',
+      items: [
+        { id: 'a2-7-1', title: '书', content: '放在床头柜上，有几页被撕下来。' },
+        { id: 'a2-7-2', title: '灰烬', content: '床头柜和地面上都有些许纸张燃烧过的痕迹。' },
+        { id: 'a2-7-3', title: '尸体上的刀伤', content: '胸口、肚子各处都有。' },
+        { id: 'a2-7-4', title: '尸体鼻腔中有纤维残留', content: '鼻腔中残留着细小的纤维。' }
+      ]
+    }
+  ]
+};
+
+/* -------------------- 第一幕问话树 -------------------- */
+
+const ACT1_TREES = {
+
+  '索拉斯': {
+    bio: '修复师。曾因私自制造毒药并以此牟利而入狱。如今靠修复文物为生。',
+    start: 's1',
+    nodes: {
+      s1: {
+        text: '你询问他为什么要研究枯百，并且带着修复液来到这里是不是有什么别的目的。索拉斯情绪忽然激动起来，他矢口否认了自己和枯百有关的一切。',
+        clue: { id: 'a1-t-s1', title: '枯百', content: '一种剧毒药物，皮肤接触到枯百后即使立即将其擦去也会被逐渐腐蚀，而入口则片刻即死，死亡后尸体模样在几个小时内暂且与正常死亡的尸体无异。' },
+        options: [
+          { text: '指着他自己保留的报纸逼问他', to: 's2' },
+          { text: '让他不要激动，慢慢说', to: 's3' }
+        ]
+      },
+      s2: {
+        text: '你的态度让索拉斯更加激动，他将报纸团成一团砸在地上，只恨恨地诅咒着埃弗里。你试图询问他，却再问不出别的什么。',
+        options: [ { text: '离开', to: 'END' } ]
+      },
+      s3: {
+        text: '你等待着索拉斯平复情绪。过了一会后他才开口，从他的叙述中你得知，那毒药并非出自索拉斯之手。',
+        options: [
+          { text: '询问他报纸上的信息', to: 's4' },
+          { text: '询问他有关修复液的事', to: 's5' }
+        ]
+      },
+      s4: {
+        text: '索拉斯颤抖着接过报纸，他说自己是在不知情的情况下替人顶罪。',
+        options: [
+          { text: '询问他那个人是埃弗里吗', to: 's7' },
+          { text: '质疑他怎么会一无所知', to: 's8' }
+        ]
+      },
+      s5: {
+        text: '索拉斯很宝贝他的修复液，那是他精心研制出来的。当年他想要靠着这修复液扬名，结果——',
+        options: [
+          { text: '结果他偶然发现更改几个成分后的枯百更有市场', to: 's6' },
+          { text: '结果埃弗里做了什么', to: 's7' }
+        ]
+      },
+      s6: {
+        text: '你的猜测让索拉斯又变得激动，他将报纸团成一团砸在地上，只恨恨地诅咒着埃弗里。你试图询问他，却再问不出别的什么。',
+        options: [ { text: '离开', to: 'END' } ]
+      },
+      s7: {
+        text: '索拉斯沉默片刻，他点点头。那枯百是埃弗里偷用他的修复液所研制，埃弗里因此牟利，又事发后将不知情的他推出，而他因此入狱。',
+        clue: { id: 'a1-t-s7', title: '枯百的来历', content: '枯百是更改了修复液的成分并提纯后所得，埃弗里因此牟利并在事发后让索拉斯顶罪入狱。' },
+        options: [ { text: '了解情况，离开', to: 'END' } ]
+      },
+      s8: {
+        text: '你的质疑让索拉斯又变得激动，他将报纸团成一团砸在地上，只恨恨地诅咒着埃弗里。你试图询问他，却再问不出别的什么。',
+        options: [ { text: '离开', to: 'END' } ]
+      }
+    }
+  },
+
+  '布莱克': {
+    bio: '文物商人。为手稿原件而来，随身带着一提箱现金。',
+    start: 'b1',
+    nodes: {
+      b1: {
+        text: '只从线索中你看不出布莱克和埃弗里有什么恩怨。你像聊天那样表示自己也是为手稿而来，布莱克顿时对你产生了敌意。',
+        options: [
+          { text: '知道手稿原件很抢手，并没有多想', to: 'b2' },
+          { text: '先是示弱，然后问他为什么对手稿如此执着', to: 'b3' }
+        ]
+      },
+      b2: {
+        text: '你放松了语气，和他又聊了几句后带着怀疑结束了对话。',
+        options: [ { text: '离开', to: 'END' } ]
+      },
+      b3: {
+        text: '布莱克看出你对手稿原件并不执着，也放下了警惕。他叹了口气，表示这手稿原件本来是他所得。',
+        options: [
+          { text: '怀疑埃弗里曾用了手段将手稿原件霸占', to: 'b4' },
+          {
+            text: '怀疑布莱克是想要杀人将手稿原件占为己有', to: 'b5',
+            clue: { id: 'a1-t-b5a', title: '手稿原件的归属', content: '手稿原件原本归布莱克所有。' }
+          }
+        ]
+      },
+      b4: {
+        text: '布莱克点头承认，埃弗里用看似合法的操作将手稿原件骗走，布莱克的信誉因此而受损。',
+        options: [
+          {
+            text: '询问布莱克是否因此而想要杀了埃弗里', to: 'b5',
+            clue: { id: 'a1-t-b5b', title: '手稿所有权被夺', content: '布莱克的手稿所有权被埃弗里骗走并用此牟利。' }
+          },
+          { text: '认为这就是布莱克的动机', to: 'b2' }
+        ]
+      },
+      b5: {
+        text: '布莱克连连否认。他表示自己确实怨恨埃弗里，但如果他想要杀死埃弗里，没有必要等这么多年才动手；况且他带来钱就是为了购买而非掠夺。',
+        options: [
+          { text: '了解情况，离开', to: 'END' },
+          { text: '询问他为什么不早几年动手', to: 'b6' }
+        ]
+      },
+      b6: {
+        text: '布莱克说他试过通过正当途径追讨，但埃弗里在业内人脉太广，没有人愿意帮他。',
+        options: [ { text: '了解情况，离开', to: 'END' } ]
+      }
+    }
+  },
+
+  '瓦伦': {
+    bio: '私人医生。被埃弗里要求时刻待在其身边，掌握其身体状况。',
+    start: 'w1',
+    nodes: {
+      w1: {
+        text: '你询问瓦伦是否和埃弗里住在一起。瓦伦表示埃弗里要求自己对他的身体状况了如指掌，所以他必须时时刻刻在埃弗里身边。',
+        options: [
+          { text: '认为瓦伦会因此不满', to: 'w2' },
+          { text: '询问他埃弗里的身体状况', to: 'w5' },
+          { text: '询问那份不属于埃弗里的病历', to: 'w4', cond: (act) => hasClue(act, 'a1-3-2') }
+        ]
+      },
+      w2: {
+        text: '瓦伦沉默片刻后点点头。埃弗里理所应当地随意使唤他，早就让他喘不过气。',
+        options: [
+          { text: '询问他为什么对埃弗里言听计从', to: 'w3' },
+          { text: '询问那份不属于埃弗里的病历', to: 'w4' },
+          { text: '询问他是否怨恨埃弗里', to: 'w6' }
+        ]
+      },
+      w3: {
+        text: '瓦伦不肯回答这个问题，无论你怎么询问他都拒不配合。',
+        options: [ { text: '抱着怀疑，离开', to: 'END' } ]
+      },
+      w4: {
+        text: '瓦伦惊讶你能够找到这个。在你的逼问下，他说这是他曾经造成的一起医疗事故，当年是埃弗里帮忙摆平了这件事，但后来埃弗里也因此握住了他的把柄。',
+        clue: { id: 'a1-t-w4', title: '瓦伦的把柄', content: '埃弗里曾帮助瓦伦摆平了医疗事故，并以此让瓦伦为自己做事。' },
+        options: [ { text: '了解情况，离开', to: 'END' } ]
+      },
+      w5: {
+        text: '瓦伦说埃弗里有高血压，情绪不能太过激动，这是他最担心的事。',
+        options: [
+          { text: '认为瓦伦会因此不满', to: 'w2' },
+          { text: '询问那份不属于埃弗里的病历', to: 'w4' }
+        ]
+      },
+      w6: {
+        text: '瓦伦说他已经顾不上怨恨了，他只是觉得累。',
+        options: [
+          { text: '询问那份不属于埃弗里的病历', to: 'w4' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      }
+    }
+  },
+
+  '伊莎': {
+    bio: '自由职业者。埃弗里的侄女，生活似乎颇为拮据。',
+    start: 'i1',
+    nodes: {
+      i1: {
+        text: '你还没开口，伊莎便主动告知：她是埃弗里的侄女，来到这里是想收回被埃弗里霸占的、父母留给她的遗产。你插不上什么话，等她说完，你似乎也没什么能问的了。',
+        clue: { id: 'a1-t-i1', title: '伊莎的遗产', content: '埃弗里霸占了原本属于伊莎的遗产。' },
+        options: [
+          { text: '了解情况，离开', to: 'END' },
+          { text: '询问她埃弗里是如何霸占遗产的', to: 'i2' },
+          { text: '询问她对埃弗里的看法', to: 'i3' }
+        ]
+      },
+      i2: {
+        text: '伊莎说，父母去世时她还小，埃弗里以监护人的身份接管了遗产，此后便再没提过归还的事。她说这话时语气很平，像是已经说过很多遍。',
+        options: [
+          { text: '询问她是否因此怨恨埃弗里', to: 'i3' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      },
+      i3: {
+        text: '伊莎笑了一下，说怨恨解决不了任何问题。她只是想要回本来就属于她的东西。',
+        options: [
+          { text: '询问她打算怎么拿回来', to: 'i4' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      },
+      i4: {
+        text: '她说她试过好好谈，也试过请律师，但都没有结果。最后她只是来要一个说法。',
+        options: [
+          { text: '询问她父母留下了什么', to: 'i5' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      },
+      i5: {
+        text: '伊莎说她父母留下的是几处房产和一些积蓄，数额不算小。她说这些的时候眼神很平静。',
+        options: [
+          { text: '询问她如果拿不回来会怎样', to: 'i6' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      },
+      i6: {
+        text: '伊莎说，她从来没想过拿不回来。',
+        options: [ { text: '了解情况，离开', to: 'END' } ]
+      }
+    }
+  },
+
+  '艾文': {
+    bio: '其他博物馆职工。曾经与埃弗里共事，如今在小博物馆做些不重要的工作。',
+    start: 'a1',
+    nodes: {
+      a1: {
+        text: '你很好奇为什么艾文对手稿原件那样执着，即使是借钱也要买下。艾文苦笑一声。',
+        options: [
+          { text: '询问是否和那叠研究草稿有关', to: 'a2' },
+          { text: '询问她与埃弗里共事多久了', to: 'a5' }
+        ]
+      },
+      a2: {
+        text: '艾文点点头。她说，曾经让埃弗里扬名的那份手稿研究，原本出自她的手中。',
+        clue: { id: 'a1-t-a2', title: '学术剽窃', content: '埃弗里剽窃了艾文的研究成果。' },
+        options: [
+          { text: '好奇艾文当年为什么不反抗', to: 'a3' },
+          { text: '询问她是否因此怨恨埃弗里', to: 'a4' }
+        ]
+      },
+      a3: {
+        text: '艾文诧异你怎么会问出这样的问题，她反过来问你，她该如何反抗。你一时语塞，艾文长叹口气说她反抗过，结果就是现在这样，只能在小博物馆里做一些不重要的工作。',
+        options: [
+          {
+            text: '询问她是否因此怨恨埃弗里', to: 'a4',
+            clue: { id: 'a1-t-a3', title: '软封杀', content: '埃弗里剽窃了艾文的研究成果，并在业内软封杀了她。' }
+          }
+        ]
+      },
+      a4: {
+        text: '艾文怎么能不恨。那研究就像她的孩子一样，还是她生命中唯一的孩子。但她无法拿回研究成果，就只能倾尽所有，想着是否能拿到手稿原件。',
+        options: [
+          { text: '询问她为什么不去举报埃弗里', to: 'a6' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      },
+      a5: {
+        text: '艾文说她曾经和埃弗里在同一个博物馆共事，那时候她还是他的下属。后来她离开了，辗转到了现在这个小博物馆。',
+        options: [
+          { text: '询问是否和那叠研究草稿有关', to: 'a2' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      },
+      a6: {
+        text: '艾文摇头，说当年没有留下任何证据，况且埃弗里如今的名声和地位，不是她一句话能撼动的。',
+        options: [ { text: '了解情况，离开', to: 'END' } ]
+      }
+    }
+  }
+};
+
+/* -------------------- 第二幕问话树 -------------------- */
+
+const ACT2_TREES = {
+
+  '索拉斯': {
+    bio: '修复师。案发当晚曾与埃弗里发生争执。',
+    start: 's1',
+    nodes: {
+      s1: {
+        text: '你询问他是否和埃弗里有过冲突。索拉斯点头，他承认他在刚到这里的时候和埃弗里发生了口角，两人在书房中大打出手。',
+        clue: { id: 'a2-t-s1', title: '15：10 索拉斯与埃弗里大打出手', content: '15：10 索拉斯到达埃弗里的家，并因旧事与埃弗里大打出手。', time: '15:10' },
+        options: [
+          { text: '询问他是否对埃弗里造成重伤', to: 's2' },
+          { text: '询问他是否看见其他人做过什么', to: 's3' }
+        ]
+      },
+      s2: {
+        text: '索拉斯表示两个人都在对方的身上留下了淤青，但并不严重。他们都是注重体面之人。',
+        options: [
+          { text: '打算询问其他人', to: 'END' },
+          { text: '询问他是否看见其他人做过什么', to: 's3' }
+        ]
+      },
+      s3: {
+        text: '索拉斯摇摇头。他只知道埃弗里在晚饭过程中对瓦伦有过类似羞辱的举动——埃弗里命令瓦伦表演他对自己的了解程度，瓦伦的表情并不好看。除此之外他再不知道别的了。',
+        clue: { id: 'a2-t-s3', title: '18：50 埃弗里羞辱瓦伦', content: '18：50 埃弗里让瓦伦表演对他身体状况的了解程度。', time: '18:50' },
+        options: [
+          { text: '了解情况，离开', to: 'END' },
+          { text: '询问晚饭时还有谁在场', to: 's4' }
+        ]
+      },
+      s4: {
+        text: '索拉斯说，晚饭时在座的还有布莱克、伊莎、艾文和瓦伦，埃弗里留所有人住了一晚。',
+        options: [
+          { text: '询问他饭后去了哪里', to: 's5' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      },
+      s5: {
+        text: '索拉斯说他饭后一直待在自己房间里，没再出去过。',
+        options: [
+          { text: '询问他有没有听到什么动静', to: 's6' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      },
+      s6: {
+        text: '索拉斯说这房子的隔音很好，他什么也没听见。',
+        options: [ { text: '了解情况，离开', to: 'END' } ]
+      }
+    }
+  },
+
+  '布莱克': {
+    bio: '文物商人。案发当晚曾试图与埃弗里谈手稿转让。',
+    start: 'b1',
+    nodes: {
+      b1: {
+        text: '你询问布莱克与埃弗里是否有过冲突。布莱克思考了一下，认为他只与埃弗里有过不欢而散，算不上冲突。',
+        options: [
+          { text: '询问他发生了什么事', to: 'b2' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      },
+      b2: {
+        text: '布莱克说他刚刚到达这里时想要和埃弗里谈谈是否能够购买手稿原件，但埃弗里不知为什么语气不怎么好，于是他只能暂时离开埃弗里的书房。',
+        options: [
+          { text: '询问他之后的时间在做什么', to: 'b3' },
+          { text: '询问他是否因为手稿而想要对埃弗里下手', to: 'b4' }
+        ]
+      },
+      b3: {
+        text: '布莱克说他吃过饭后就自行活动了，再没见过埃弗里。',
+        options: [
+          { text: '了解情况，离开', to: 'END' },
+          { text: '询问他是否看到其他人有可疑行为', to: 'b5' }
+        ]
+      },
+      b4: {
+        text: '布莱克否认了这点。他表明自己如果是那种会为了利益而杀人的人，埃弗里不会活到现在。',
+        options: [
+          { text: '了解情况，离开', to: 'END' },
+          { text: '询问他之后的时间在做什么', to: 'b3' }
+        ]
+      },
+      b5: {
+        text: '布莱克思考了一下，说他晚上在走廊碰见了伊莎，他们聊了几句后就离开了。',
+        clue: { id: 'a2-t-b5', title: '20：50 布莱克和伊莎在走廊相遇', content: '20：50 布莱克和伊莎在走廊相遇，聊了几句。', time: '20:50' },
+        options: [
+          { text: '了解情况，离开', to: 'END' },
+          { text: '询问他们聊了什么', to: 'b6' }
+        ]
+      },
+      b6: {
+        text: '布莱克说他只是和伊莎抱怨了几句埃弗里对自己的态度，别的没说些什么。',
+        options: [ { text: '了解情况，离开', to: 'END' } ]
+      }
+    }
+  },
+
+  '瓦伦': {
+    bio: '私人医生。垃圾桶里发现了过期的降压药。',
+    start: 'w1',
+    nodes: {
+      w1: {
+        text: '你询问为什么在瓦伦房间中的垃圾桶里会有降压药。瓦伦说那是过期的降压药。',
+        options: [
+          { text: '了解情况，离开', to: 'END' },
+          { text: '询问瓦伦有没有看到过什么', to: 'w2' },
+          { text: '追问过期的药为什么还留着', to: 'w3' }
+        ]
+      },
+      w2: {
+        text: '瓦伦说他看到布莱克深夜时从埃弗里的房间中出来。',
+        clue: { id: 'a2-t-w2', title: '22：50 布莱克从埃弗里房间中出来', content: '22：50 布莱克从埃弗里房间中出来。', time: '22:50' },
+        options: [
+          { text: '了解情况，离开', to: 'END' },
+          { text: '询问他当时在做什么', to: 'w4' }
+        ]
+      },
+      w3: {
+        text: '瓦伦说他一向把药放在手边，过期的还没来得及处理。',
+        options: [
+          { text: '询问瓦伦有没有看到过什么', to: 'w2' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      },
+      w4: {
+        text: '瓦伦说他担心降压药的效果，所以去埃弗里房间查看了一下。',
+        options: [
+          { text: '询问他查看的结果', to: 'w5' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      },
+      w5: {
+        text: '瓦伦说埃弗里当时已经没气了。他很害怕，没有声张。',
+        options: [
+          { text: '询问他为什么不报警', to: 'w6' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      },
+      w6: {
+        text: '瓦伦低下头，说他是埃弗里的私人医生，出了这样的事，他无论如何都脱不了干系。',
+        options: [ { text: '了解情况，离开', to: 'END' } ]
+      }
+    }
+  },
+
+  '伊莎': {
+    bio: '自由职业者。垃圾桶中发现有使用痕迹的一次性手套。',
+    start: 'i1',
+    nodes: {
+      i1: {
+        text: '你询问伊莎的一次性手套是怎么回事。伊莎说她有洁癖，在入睡前大扫除过。',
+        options: [
+          { text: '询问她有没有怀疑的人', to: 'i2' },
+          { text: '询问她在用餐后有没有遇见过埃弗里', to: 'i3' },
+          { text: '追问她为什么要在深夜大扫除', to: 'i4' }
+        ]
+      },
+      i2: {
+        text: '伊莎说她睡前去找埃弗里时，在路上遇见了瓦伦。瓦伦托她给埃弗里带了一瓶药，说是降压药。',
+        options: [
+          { text: '了解情况，离开', to: 'END' },
+          { text: '询问她是否把药交给了埃弗里', to: 'i5' }
+        ]
+      },
+      i3: {
+        text: '伊莎表示她确实有去找埃弗里谈论过有关遗产的事，但被埃弗里拒绝。然后她睡不下，便找了本书看，睡前去找埃弗里请教了些书里的问题。',
+        clue: { id: 'a2-t-i3a', title: '19：30 伊莎与埃弗里谈论遗产', content: '19：30 伊莎去找埃弗里谈论有关遗产的事。', time: '19:30' },
+        options: [
+          { text: '问她有没有遇见过什么人', to: 'i2' },
+          { text: '了解情况，离开', to: 'END' },
+          { text: '询问她那本书是什么', to: 'i6' }
+        ]
+      },
+      i4: {
+        text: '伊莎说她一向如此，睡前把房间收拾干净才睡得着。',
+        options: [
+          { text: '询问她有没有怀疑的人', to: 'i2' },
+          { text: '询问她在用餐后有没有遇见过埃弗里', to: 'i3' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      },
+      i5: {
+        text: '伊莎说她把药交给了埃弗里，看着他服了下去。',
+        options: [
+          { text: '询问她那本书是什么', to: 'i6' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      },
+      i6: {
+        text: '伊莎说那是一本埃弗里常翻的旧书，她只是想找个由头和他说话。她带着书去了埃弗里的房间，请他讲解书里她看不懂的片段，期间让埃弗里服下了瓦伦给的药。',
+        clue: { id: 'a2-t-i6', title: '20：20 伊莎让埃弗里服药', content: '20：20 伊莎带着书去埃弗里的房间中问问题，期间让埃弗里服下了瓦伦给的降压药。', time: '20:20' },
+        options: [ { text: '了解情况，离开', to: 'END' } ]
+      }
+    }
+  },
+
+  '艾文': {
+    bio: '其他博物馆职工。床底下藏着一把带血的刀。',
+    start: 'a1',
+    nodes: {
+      a1: {
+        text: '你询问艾文在晚饭后有没有见过埃弗里。艾文说她曾去埃弗里的书房给埃弗里道歉。',
+        clue: { id: 'a2-t-a1', title: '20：00 艾文给埃弗里泡茶', content: '20：00 艾文给埃弗里泡了杯茶用于道歉。', time: '20:00' },
+        options: [
+          { text: '询问艾文房间中的刀是怎么回事', to: 'a2' },
+          { text: '询问她道歉之后去了哪里', to: 'a3' }
+        ]
+      },
+      a2: {
+        text: '艾文沉默了许久。她说她想用这把刀杀了埃弗里，她也这样做了。但她去往埃弗里的房间时发现他已经死了，于是只能泄愤般捅了几刀后离去。',
+        clue: { id: 'a2-t-a2', title: '23：20 艾文去埃弗里房间中行凶', content: '23：20 艾文去埃弗里房间中行凶。', time: '23:20' },
+        options: [
+          { text: '了解情况，离开', to: 'END' },
+          { text: '询问她捅了几刀', to: 'a4' }
+        ]
+      },
+      a3: {
+        text: '艾文说她道歉之后就回了房间，之后再没出过门，直到很晚才又去了埃弗里那里。',
+        options: [
+          { text: '询问她深夜为什么还要去', to: 'a2' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      },
+      a4: {
+        text: '艾文说她也记不清了，当时很黑，她只想着把刀刺进去。',
+        options: [
+          { text: '询问她进屋时埃弗里是什么样子', to: 'a5' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      },
+      a5: {
+        text: '艾文说埃弗里一动不动地躺在床上，她以为是自己下的安眠药起了作用。',
+        options: [
+          { text: '询问她安眠药是从哪里来的', to: 'a6' },
+          { text: '了解情况，离开', to: 'END' }
+        ]
+      },
+      a6: {
+        text: '艾文说那是她随身带的药，她本来就睡不好。',
+        options: [ { text: '了解情况，离开', to: 'END' } ]
+      }
+    }
+  }
+};
+
+/* -------------------- 结局配置 -------------------- */
+
+const ENDINGS = {
+  correct: {
+    title: '指认正确',
+    subtitle: '真相浮出水面',
+    text: '你成功抓到真凶，关键线索为枯百、一次性手套以及被撕下并烧毁的书页。'
+  },
+  wrong: {
+    title: '指认错误',
+    subtitle: '线索仍指向别处',
+    text: '虽然他/她对埃弗里做了什么，但真正杀死埃弗里的人不是他/她。'
+  }
+};
+
+/* -------------------- 真相复盘（全时间线） -------------------- */
+
+const TRUTH_TIMELINE = [
+  { time: '15:10', text: '索拉斯被埃弗里以“修复手稿”的名义请来，他到达后直接去往书房。埃弗里像什么都没发生过那样和他叙旧，语气亲热但说出的话却处处是贬低，索拉斯本就因为曾替埃弗里顶罪而对他心怀怨气，顿时怒火上涌，两人发生口角并大打出手，两人身上都留下了淤青。索拉斯离开时情绪未平。' },
+  { time: '15:50', text: '布莱克匆匆赶到，去书房询问手稿原件转让的事宜，埃弗里还没从和索拉斯打架的情绪中脱离出来，和布莱克交谈时还压着火气，语气算不上好，同时还一直用模糊不清的言语搪塞着布莱克，布莱克只好从书房中离开。' },
+  { time: '16:10', text: '布莱克从书房中走出时碰见了刚到达这里的艾文，两人曾经因研究手稿有过交流，在此遇见便顺势聊了几句。布莱克试探艾文是否知道转让的底价，艾文直白地表示她也是因此而来。' },
+  { time: '16:20', text: '艾文进书房，她直截了当地说她愿意为了得到手稿倾家荡产，至于那些研究，埃弗里可以心安理得地当那个不为人知的小偷。埃弗里闻言捧腹大笑，嘲讽她的不自量力，艾文强忍着怒火离开。' },
+  { time: '17:20', text: '伊莎到达埃弗里的家，她并没有第一时间去找埃弗里，只是随意地逛了逛。' },
+  { time: '18:30', text: '埃弗里留下众人一起吃了顿饭，饭桌上，他表明手稿原件的珍贵，已经有人私下里出了高价，但他和大家有着深厚的情谊，他愿意等明天那位出价者到达后再认真考量，出于旧情留各位一晚。艾文脸色大变，她清楚地知道自己能拿出多少，而布莱克因被埃弗里搪塞而不满，表情也有些难看。' },
+  { time: '18:50', text: '晚饭已经到了尾声，埃弗里喝了些酒，今天一天他都在被除了索拉斯之外的人低声下气地求着，一时间得意忘形起来，顺势让桌上一同吃饭的瓦伦表演他对自己有多了解，瓦伦捏紧了刀叉，对埃弗里的身体对答如流。' },
+  { time: '19:30', text: '饭后，伊莎去找埃弗里，询问现在已经如此功成名就的叔叔是否能将她父母留下的遗产还给她。埃弗里用长辈的口吻说，伊莎还小、不懂经营，然后将她请出。伊莎离开时拿了一本埃弗里常翻的书。' },
+  { time: '20:00', text: '艾文在房间中想了很久，她知道自己竞争不过其他人，再加上和埃弗里的新仇旧怨，她决定今晚将埃弗里杀死，然后趁乱找到手稿原件远走高飞。艾文泡了一杯茶，像曾经在埃弗里手下工作时那样给埃弗里送去就离开了，她表面上是为刚才的出言不逊道歉，实际上茶水中放了安眠药。' },
+  { time: '20:15', text: '埃弗里感到了困倦，又喝了几口茶反而更加困倦了，于是他回卧室休息。' },
+  { time: '20:20', text: '伊莎拿着在特定几页上涂了枯百的书去往书房，没找到埃弗里，她四处转了转遇见了给埃弗里送药的瓦伦，瓦伦把将降压药更换成升压药的药瓶递给伊莎，拜托她帮忙让埃弗里服药，伊莎同意了。她到达卧室，先是让埃弗里服下药，而后刻意表现出天真无邪的模样，像小时候那样问埃弗里看不懂的片段。' },
+  { time: '20:30', text: '埃弗里强撑着精神，习惯性用手指沾着口水翻页，很快便毒发身亡，伊莎将埃弗里放在床上放好，让埃弗里像是正在熟睡那样。她将有毒的那几页撕下点燃销毁。' },
+  { time: '20:50', text: '伊莎出门时遇见了布莱克，话里话外都在暗中挑拨着布莱克的情绪，布莱克闻言深思起来。' },
+  { time: '22:50', text: '布莱克受到挑拨，趁着夜色偷偷潜入埃弗里的房间，试图将人闷死，而后试探了下埃弗里的鼻息后将被子恢复原样后离去。瓦伦因为担心降压药的效果前来查看，正巧看见布莱克的进出，他等布莱克走后查看，发现埃弗里已经死了。' },
+  { time: '23:20', text: '艾文一直纠结，最终还是决定对埃弗里下手，她摸黑进入埃弗里的卧室，拿着泡茶时从厨房偷出的水果刀刺进埃弗里的身体。她以为埃弗里一动不动是安眠药的作用，自以为得手后慌乱离开。' }
+];
+
+/* ============================================================
+   二、状态与工具
+   ============================================================ */
+
+const STATE = {
+  act: 1,
+  acts: {}
+};
+
+let modalCtx = null;   // { act, room }
+let talkCtx = null;    // { act, npc, options }
+
+function initState() {
+  STATE.act = 1;
+  STATE.acts = {};
+  [1, 2].forEach(act => {
+    const roomsData = act === 1 ? ACT1.rooms : ACT2.rooms;
+    const roomState = {};
+    const talkState = {};
+    roomsData.forEach(r => {
+      roomState[r.id] = { found: [] };
+      if (r.npc) talkState[r.npc] = { node: null, done: false, visited: [] };
+    });
+    STATE.acts[act] = { rooms: roomState, talks: talkState, clues: [] };
+  });
+}
+
+function getRooms(act) { return act === 1 ? ACT1.rooms : ACT2.rooms; }
+function getRoom(act, id) { return getRooms(act).find(r => r.id === id); }
+function getTree(act, npc) { return (act === 1 ? ACT1_TREES : ACT2_TREES)[npc]; }
+
+function getNPCs(act) {
+  return getRooms(act).filter(r => r.npc).map(r => r.npc);
+}
+
+function allTalksDone(act) {
+  return getNPCs(act).every(n => STATE.acts[act].talks[n] && STATE.acts[act].talks[n].done);
+}
+
+function hasClue(act, id) {
+  return STATE.acts[act].clues.some(c => c.id === id);
+}
+
+function visitedNode(act, npc, nodeId) {
+  const tk = STATE.acts[act].talks[npc];
+  return !!(tk && tk.visited && tk.visited.includes(nodeId));
+}
+
+function addClueRaw(act, clue) {
+  const list = STATE.acts[act].clues;
+  if (list.some(c => c.id === clue.id)) return false;
+  list.push({
+    id: clue.id,
+    title: clue.title,
+    content: clue.content,
+    type: clue.type || 'true',
+    group: clue.group || '其他',
+    time: clue.time || null
+  });
+  return true;
+}
+
+/* ============================================================
+   三、渲染
+   ============================================================ */
+
+function render() {
+  renderTabs();
+  document.getElementById('panel1').style.display = STATE.act === 1 ? 'block' : 'none';
+  document.getElementById('panel2').style.display = STATE.act === 2 ? 'block' : 'none';
+  renderPanel(1);
+  renderPanel(2);
+  renderCluebook();
+  renderFloat();
+}
+
+function renderTabs() {
+  document.querySelectorAll('.tab').forEach(t => {
+    const a = +t.dataset.act;
+    t.classList.toggle('active', a === STATE.act);
+    if (a === 2) t.disabled = !allTalksDone(1);
+  });
+}
+
+function renderPanel(act) {
+  const panel = document.getElementById('panel' + act);
+  const cfg = act === 1 ? ACT1 : ACT2;
+  const roomsHTML = cfg.rooms.map(r => roomButtonHTML(act, r)).join('');
+  const entry = talkEntryHTML(act);
+
+  panel.innerHTML = `
+    <div class="card">
+      <h2>${cfg.heading}</h2>
+      <div class="story">${cfg.story}</div>
+    </div>
+    <div class="card">
+      <h2>可搜查地点 · 搜证</h2>
+      <div class="rooms">${roomsHTML}</div>
+    </div>
+    <div class="card">
+      <h2>问话入口</h2>
+      ${entry}
+    </div>
+  `;
+}
+
+function roomButtonHTML(act, room) {
+  const st = STATE.acts[act].rooms[room.id];
+  const total = room.items.length;
+  const found = st.found.length;
+  const searched = found >= total;
+
+  let cls = 'room-btn';
+  let hint = '';
+  let dim = false;
+
+  if (room.npc) {
+    const tk = STATE.acts[act].talks[room.npc];
+    if (tk && tk.done) {
+      dim = true; hint = '已完成问话';
+    } else if (searched) {
+      hint = '点击进入问话';
+      cls += ' ready';
+    }
+  } else {
+    if (searched) { dim = true; hint = '搜证完毕'; }
+  }
+  if (dim) cls += ' dim';
+
+  return `<button class="${cls}" data-room="${room.id}" ${dim ? 'disabled' : ''}>
+    <div class="rname">${room.name}</div>
+    <div class="rrole">${room.role}</div>
+    <div class="rprog">已搜证 ${found}/${total}</div>
+    ${hint ? `<div class="rhint">${hint}</div>` : ''}
+  </button>`;
+}
+
+function talkEntryHTML(act) {
+  const npcs = getNPCs(act);
+  const done = npcs.filter(n => STATE.acts[act].talks[n].done).length;
+  const total = npcs.length;
+
+  if (act === 1) {
+    const unlocked = allTalksDone(1);
+    return `
+      <p class="hint-text">搜证完成后点击地点即可进入问话。每个地点对应的人物在本局中只能询问一次，问话结束后该地点会变暗。</p>
+      <div class="progress-line">已完成问话：${done} / ${total}</div>
+      <button class="btn-primary" data-action="toAct2" ${unlocked ? '' : 'disabled'}>进入第二幕</button>
+      ${unlocked ? '' : `<p class="hint-text" style="margin-top:10px;">${CONFIG.act2UnlockHint}</p>`}
+    `;
+  } else {
+    return `
+      <p class="hint-text">搜证完成后点击地点即可进入问话。每个人物在本局中只能询问一次，问话结束后该地点会变暗。</p>
+      <div class="progress-line">已完成问话：${done} / ${total}</div>
+      <p class="hint-text" style="margin-top:10px;">第二幕所有人单独谈话后，可在线索本底部指认凶手。</p>
+    `;
+  }
+}
+
+/* ---------- 线索本 ---------- */
+
+function renderCluebook() {
+  const act = STATE.act;
+  const list = STATE.acts[act].clues;
+  const total = CONFIG.totalClues[act];
+  const pct = Math.min(100, Math.round(list.length / total * 100));
+
+  let body = '';
+
+  if (act === 1) {
+    // 按房间/人物分组
+    const order = [];
+    const map = {};
+    list.forEach(c => {
+      const g = c.group || '其他';
+      if (!map[g]) { map[g] = []; order.push(g); }
+      map[g].push(c);
+    });
+    if (!order.length) {
+      body = '<div class="empty-line">尚未收集到任何线索。</div>';
+    } else {
+      body = order.map(g => `
+        <div class="clue-group">${g}</div>
+        ${map[g].map(clueHTML).join('')}
+      `).join('');
+    }
+  } else {
+    // 按时间排序
+    const sorted = list.slice().sort((a, b) => {
+      const ta = a.time || '99:99';
+      const tb = b.time || '99:99';
+      return ta.localeCompare(tb);
+    });
+    if (!sorted.length) {
+      body = '<div class="empty-line">尚未收集到任何线索。</div>';
+    } else {
+      body = sorted.map(clueHTML).join('');
+    }
+  }
+
+  let accuseArea = '';
+  if (act === 2) {
+    const ready = allTalksDone(2);
+    accuseArea = `
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid #2c2620;">
+        <button class="btn-primary" data-action="accuse" ${ready ? '' : 'disabled'} style="width:100%;text-align:center;">指认凶手</button>
+        ${ready ? '' : '<p class="hint-text" style="margin-top:8px;font-size:12px;">需完成第二幕全部问话后解锁</p>'}
+      </div>
+    `;
+  }
+
+  document.getElementById('cluebook').innerHTML = `
+    <div class="cb-head">
+      <span>${act === 1 ? '第一幕' : '第二幕'}线索本</span>
+      <span>已收集 ${list.length} / ${total}</span>
+    </div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    ${body}
+    ${accuseArea}
+  `;
+}
+
+function clueHTML(c) {
+  return `<div class="clue ${c.type === 'doubt' ? 'doubt' : ''}">
+    <div class="ct">${c.time ? '' : '[' + c.group + '] '}${c.title}</div>
+    <div class="cc">${c.content}</div>
+  </div>`;
+}
+
+function renderFloat() {
+  const btn = document.getElementById('floatAct1');
+  btn.style.display = STATE.act === 2 ? 'block' : 'none';
+}
+
+/* ============================================================
+   四、搜证
+   ============================================================ */
+
+function onRoomClick(act, roomId) {
+  const room = getRoom(act, roomId);
+  const st = STATE.acts[act].rooms[roomId];
+  const searched = st.found.length >= room.items.length;
+
+  if (room.npc) {
+    const tk = STATE.acts[act].talks[room.npc];
+    if (tk.done) return;
+    if (searched) { openTalk(act, room.npc); return; }
+  } else {
+    if (searched) return;
+  }
+
+  modalCtx = { act, room };
+  renderSearchModal();
+  document.getElementById('overlay').classList.add('show');
+}
+
+function renderSearchModal() {
+  const { act, room } = modalCtx;
+  const st = STATE.acts[act].rooms[room.id];
+  const all = st.found.length >= room.items.length;
+
+  const itemsHTML = room.items.map(it => {
+    const got = st.found.includes(it.id);
+    return `<div class="item ${got ? 'got' : ''}" data-item="${it.id}">
+      <div class="it-title">${it.title}</div>
+      <div class="it-text">${it.content}</div>
+      <div class="it-state">${got ? '✓ 已收入线索本' : '点击收集线索'}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('modal').innerHTML = `
+    <div class="m-head">
+      <div>
+        <div class="m-title">${room.name}</div>
+        <div class="m-sub">${room.role}</div>
+      </div>
+      <button class="m-close" data-close>×</button>
+    </div>
+    <div class="m-desc">${room.desc}</div>
+    <div class="item-list">${itemsHTML}</div>
+    ${all ? `<div class="m-done">该地点搜证完毕${room.npc ? '，关闭后点击地点即可进入问话' : ''}</div>` : ''}
+  `;
+}
+
+function collectItem(itemId) {
+  if (!modalCtx) return;
+  const { act, room } = modalCtx;
+  const st = STATE.acts[act].rooms[room.id];
+  if (st.found.includes(itemId)) return;
+
+  const item = room.items.find(x => x.id === itemId);
+  if (!item) return;
+
+  st.found.push(itemId);
+  addClueRaw(act, {
+    id: item.id,
+    title: item.title,
+    content: item.content,
+    type: 'true',
+    group: room.name
+  });
+
+  render();
+  renderSearchModal();
+}
+
+function closeModal() {
+  document.getElementById('overlay').classList.remove('show');
+  modalCtx = null;
+}
+
+/* ============================================================
+   五、问话
+   ============================================================ */
+
+function openTalk(act, npc) {
+  const tk = STATE.acts[act].talks[npc];
+  if (tk.done) return;
+
+  if (!tk.node) {
+    tk.node = getTree(act, npc).start;
+    tk.visited = [];
+  }
+
+  talkCtx = { act, npc, options: [] };
+  document.getElementById('talkTitle').textContent = npc;
+  renderTalk();
+  document.getElementById('talkScreen').classList.add('show');
+}
+
+function renderTalk() {
+  if (!talkCtx) return;
+  const { act, npc } = talkCtx;
+  const tree = getTree(act, npc);
+  const tk = STATE.acts[act].talks[npc];
+  const node = tree.nodes[tk.node];
+
+  if (!node) return;
+
+  // 节点自带线索
+  if (node.clue) {
+    addClueRaw(act, Object.assign({ type: 'true', group: npc }, node.clue));
+  }
+  if (!tk.visited.includes(tk.node)) tk.visited.push(tk.node);
+
+  // 计算可见选项
+  const visible = node.options.filter(o => !o.cond || o.cond(act, npc));
+  talkCtx.options = visible;
+
+  // 渲染正文
+  const bodyHTML = `
+    <div class="talk-inner">
+      <div class="npc-bio">${tree.bio || ''}</div>
+      <div class="node-speaker">${npc}</div>
+      <div class="node-text">${node.text}</div>
+      <div class="node-options">
+        ${visible.map((o, i) => `<button class="opt" data-opt="${i}">${o.text}</button>`).join('')}
+      </div>
+    </div>
+  `;
+  document.getElementById('talkBody').innerHTML = bodyHTML;
+  document.getElementById('talkBody').scrollTop = 0;
+
+  // 简版线索本
+  const list = STATE.acts[act].clues;
+  let mini = '';
+  if (!list.length) {
+    mini = '<span class="mini-clue none">尚未获得线索</span>';
+  } else {
+    mini = list.map(c =>
+      `<span class="mini-clue ${c.type === 'doubt' ? 'doubt' : ''}">${c.title}${c.type === 'doubt' ? '（存疑）' : ''}</span>`
+    ).join('');
+  }
+  document.getElementById('talkClueList').innerHTML = mini;
+
+  // 同步主界面
+  render();
+}
+
+function chooseOption(idx) {
+  if (!talkCtx) return;
+  const { act, npc } = talkCtx;
+  const opt = talkCtx.options[idx];
+  if (!opt) return;
+
+  if (opt.clue) {
+    addClueRaw(act, Object.assign({ type: 'true', group: npc }, opt.clue));
+  }
+
+  if (opt.to === 'END') {
+    STATE.acts[act].talks[npc].done = true;
+    closeTalk();
+    render();
+    return;
+  }
+
+  STATE.acts[act].talks[npc].node = opt.to;
+  renderTalk();
+}
+
+function closeTalk() {
+  document.getElementById('talkScreen').classList.remove('show');
+  talkCtx = null;
+}
+
+/* ============================================================
+   六、第一幕信息浮层
+   ============================================================ */
+
+function showAct1Info() {
+  const list = STATE.acts[1].clues;
+  let body = '';
+  if (!list.length) {
+    body = '<div class="empty-line">第一幕尚未收集到任何线索。</div>';
+  } else {
+    const order = [];
+    const map = {};
+    list.forEach(c => {
+      const g = c.group || '其他';
+      if (!map[g]) { map[g] = []; order.push(g); }
+      map[g].push(c);
+    });
+    body = order.map(g => `
+      <div class="clue-group">${g}</div>
+      ${map[g].map(clueHTML).join('')}
+    `).join('');
+  }
+
+  document.getElementById('modal').innerHTML = `
+    <div class="m-head">
+      <div>
+        <div class="m-title">第一幕信息</div>
+        <div class="m-sub">已收集 ${list.length} 条</div>
+      </div>
+      <button class="m-close" data-close>×</button>
+    </div>
+    <div style="margin-top:14px;">${body}</div>
+  `;
+  modalCtx = null;
+  document.getElementById('overlay').classList.add('show');
+}
+
+/* ============================================================
+   七、指认与结算
+   ============================================================ */
+
+function openAccuse() {
+  const html = `
+    <div class="m-head">
+      <div>
+        <div class="m-title">指认凶手</div>
+        <div class="m-sub">每局只能指认一次</div>
+      </div>
+      <button class="m-close" data-close>×</button>
+    </div>
+    <div class="m-desc">从下列嫌疑人中选出真正杀死埃弗里的人。一旦指认，本局将无法更改。</div>
+    <div class="suspect-list">
+      ${CONFIG.suspects.map(s => `<button class="suspect-btn" data-suspect="${s}">${s}</button>`).join('')}
+    </div>
+  `;
+  modalCtx = null;
+  document.getElementById('modal').innerHTML = html;
+  document.getElementById('overlay').classList.add('show');
+}
+
+function showEnding(correct, accused) {
+  closeModal();
+
+  const e = correct ? ENDINGS.correct : ENDINGS.wrong;
+  const c1 = STATE.acts[1].clues.length;
+  const c2 = STATE.acts[2].clues.length;
+  const cTotal = c1 + c2;
+  const cMax = CONFIG.totalClues[1] + CONFIG.totalClues[2];
+
+  let actions = '';
+  if (correct) {
+    actions = `<button class="btn-outline" data-eaction="restart">重新开始</button>`;
+  } else {
+    actions = `
+      <button class="btn-outline" data-eaction="restart">重新开始</button>
+      <button class="btn-outline" data-eaction="truth">直接查看真相</button>
+    `;
+  }
+
+  document.getElementById('endingInner').innerHTML = `
+    <div class="ending-title ${correct ? '' : 'fail'}">${e.title}</div>
+    <div class="ending-sub">${e.subtitle}</div>
+    <div class="ending-text">
+      ${correct
+        ? `你指认了 <strong style="color:#d9b45a;">${accused}</strong>。<br>${e.text}`
+        : `你指认了 <strong style="color:#c98a8a;">${accused}</strong>。<br>${e.text}`}
+    </div>
+    <div class="ending-stat">
+      <div class="stat-box">
+        <div class="sv">${c1}</div>
+        <div class="sl">第一幕线索</div>
+      </div>
+      <div class="stat-box">
+        <div class="sv">${c2}</div>
+        <div class="sl">第二幕线索</div>
+      </div>
+      <div class="stat-box">
+        <div class="sv">${cTotal} / ${cMax}</div>
+        <div class="sl">线索总量</div>
+      </div>
+    </div>
+    <div class="ending-actions">${actions}</div>
+    <div id="truthSlot"></div>
+  `;
+
+  document.getElementById('endingScreen').classList.add('show');
+}
+
+function showTruth() {
+  const slot = document.getElementById('truthSlot');
+  if (!slot) return;
+
+  const timelineHTML = TRUTH_TIMELINE.map(t => `
+    <div class="tl-item">
+      <div class="tl-time">${t.time}</div>
+      <div class="tl-text">${t.text}</div>
+    </div>
+  `).join('');
+
+  slot.innerHTML = `
+    <div class="truth-box">
+      <h3>真相复盘 · 全时间线</h3>
+      <div class="tl-item">
+        <div class="tl-time" style="color:#c98a8a;">真凶</div>
+        <div class="tl-text" style="color:#d9b45a;">伊莎</div>
+      </div>
+      ${timelineHTML}
+      <div class="ending-actions" style="margin-top:22px;">
+        <button class="btn-outline" data-eaction="restart">重新开始</button>
+      </div>
+    </div>
+  `;
+  slot.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ============================================================
+   八、事件绑定
+   ============================================================ */
+
+// 幕切换
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    const act = +tab.dataset.act;
+    if (act === 2 && !allTalksDone(1)) return;
+    STATE.act = act;
+    render();
+  });
+});
+
+// 主面板点击（委托）
+['panel1', 'panel2'].forEach((id, i) => {
+  const act = i + 1;
+  document.getElementById(id).addEventListener('click', ev => {
+    const rb = ev.target.closest('.room-btn');
+    if (rb && !rb.disabled) { onRoomClick(act, rb.dataset.room); return; }
+
+    const actBtn = ev.target.closest('[data-action="toAct2"]');
+    if (actBtn && !actBtn.disabled) {
+      STATE.act = 2;
+      render();
+      return;
+    }
+  });
+});
+
+// 弹窗点击（委托）
+document.getElementById('modal').addEventListener('click', ev => {
+  if (ev.target.closest('[data-close]')) { closeModal(); return; }
+
+  const itemEl = ev.target.closest('.item');
+  if (itemEl && modalCtx) { collectItem(itemEl.dataset.item); return; }
+
+  const sus = ev.target.closest('[data-suspect]');
+  if (sus) {
+    const accused = sus.dataset.suspect;
+    const correct = accused === CONFIG.killer;
+    showEnding(correct, accused);
+    return;
+  }
+});
+
+// 遮罩点击关闭
+document.getElementById('overlay').addEventListener('click', ev => {
+  if (ev.target.id === 'overlay') closeModal();
+});
+
+// 线索本按钮（委托）
+document.getElementById('cluebook').addEventListener('click', ev => {
+  const btn = ev.target.closest('[data-action="accuse"]');
+  if (btn && !btn.disabled) { openAccuse(); }
+});
+
+// 第一幕信息浮层
+document.getElementById('floatAct1').addEventListener('click', showAct1Info);
+
+// 问话页面：返回
+document.getElementById('talkBack').addEventListener('click', () => {
+  closeTalk();
+  render();
+});
+
+// 问话页面：选项（委托）
+document.getElementById('talkBody').addEventListener('click', ev => {
+  const btn = ev.target.closest('.opt');
+  if (!btn) return;
+  chooseOption(+btn.dataset.opt);
+});
+
+// 结算页面（委托）
+document.getElementById('endingScreen').addEventListener('click', ev => {
+  const btn = ev.target.closest('[data-eaction]');
+  if (!btn) return;
+  const a = btn.dataset.eaction;
+  if (a === 'restart') {
+    document.getElementById('endingScreen').classList.remove('show');
+    initState();
+    render();
+  } else if (a === 'truth') {
+    showTruth();
+  }
+});
+
+// Esc 关闭弹窗
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') {
+    const overlay = document.getElementById('overlay');
+    if (overlay.classList.contains('show')) {
+      closeModal();
+    }
+  }
+});
+
+/* ============================================================
+   九、启动
+   ============================================================ */
+
+initState();
+render();
+
+/* ============================================================
+   十、验证码门禁
+   ============================================================ */
+
+(function () {
+  const GATE_CODE = '4152';
+  const gate = document.getElementById('gate');
+  const input = document.getElementById('gateInput');
+  const btn = document.getElementById('gateBtn');
+  const err = document.getElementById('gateErr');
+
+  function tryEnter() {
+    const v = input.value.trim();
+    if (v === GATE_CODE) {
+      gate.classList.add('hidden');
+      render();
+    } else {
+      err.textContent = '验证码不正确';
+      input.value = '';
+      input.focus();
+    }
+  }
+
+  btn.addEventListener('click', tryEnter);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') tryEnter();
+  });
+  input.focus();
+})();
+</script>
+</body>
+</html>
